@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>JoyScores — Launcher</title>
+<style>
+  :root{
+    --bg:#0D1B1E; --panel:#13282B; --ink:#EAF6F2; --muted:#9FD9CB; --line:rgba(255,255,255,.12);
+    --acc:#00FFD1; --card:#0F2325; --chip:#173336;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1100px; margin:0 auto; padding:24px 16px; display:grid; gap:20px}
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:.4px}
+  .logo{font-weight:900}
+  .badge{color:var(--acc); font-weight:900; border:1px solid var(--line); padding:6px 10px; border-radius:999px; background:rgba(0,255,209,.08)}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px}
+  .row{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  /* Theme switcher */
+  .themes{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:999px; background:var(--chip);
+        border:1px solid var(--line); cursor:pointer; user-select:none; font-weight:800}
+  .chip:hover{filter:brightness(1.08)}
+  .chip.active{outline:2px solid var(--acc); box-shadow:0 0 0 4px rgba(0,255,209,.08)}
+  .chip .dot{font-size:18px}
+  .right{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap}
+  .hint{color:var(--muted); font-size:12px}
+  /* Courts grid */
+  .grid{display:grid; gap:12px; grid-template-columns:repeat(2,minmax(220px,1fr))}
+  @media(min-width:900px){ .grid{grid-template-columns:repeat(3,minmax(220px,1fr))} }
+  @media(min-width:1100px){ .grid{grid-template-columns:repeat(4,minmax(220px,1fr))} }
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:12px}
+  .card h3{margin:0; font-size:16px; letter-spacing:.2px}
+  .cta{display:block; text-align:center; font-weight:900; padding:12px 14px; border-radius:12px; background:var(--acc); color:#0b1315; text-decoration:none}
+  .cta:active{transform:scale(.98)}
+  .sub{display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:12px}
+  /* Footer */
+  footer{color:var(--muted); font-size:12px; text-align:center; padding:8px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">JOY<strong>SCORES</strong></div>
+        <span class="badge">Launcher</span>
+      </div>
+      <div class="right hint">Choose a theme, then pick a court</div>
+    </header>
+
+    <section class="panel">
+      <div class="row" id="themeBar" role="tablist" aria-label="Theme Switcher">
+        <div class="chip active" role="tab" aria-selected="true" data-theme="teal" tabindex="0"><span class="dot">🟢</span> Teal</div>
+        <div class="chip" role="tab" aria-selected="false" data-theme="sunrise" tabindex="0"><span class="dot">🌅</span> Sunrise</div>
+        <div class="chip" role="tab" aria-selected="false" data-theme="charcoal" tabindex="0"><span class="dot">🌑</span> Charcoal</div>
+        <div class="chip" role="tab" aria-selected="false" data-theme="eggplant" tabindex="0"><span class="dot">🍆</span> Eggplant</div>
+      </div>
+    </section>
+
+    <section class="grid" id="courtGrid" aria-live="polite">
+      <!-- Cards inserted by JS -->
+    </section>
+
+    <footer>V6 • Clean build • Fully working scoring & controls</footer>
+  </div>
+
+<script>
+'use strict';
+
+const THEMES = [
+  {slug:'teal',     label:'Teal',     emoji:'🟢'},
+  {slug:'sunrise',  label:'Sunrise',  emoji:'🌅'},
+  {slug:'charcoal', label:'Charcoal', emoji:'🌑'},
+  {slug:'eggplant', label:'Eggplant', emoji:'🍆'}
+];
+
+let currentTheme = 'teal';
+
+function courtHref(court, theme){
+  // Match your working file naming from the V6 final set
+  return `court${court}_${theme}_clean_V6_FIXED_FINAL.html`;
+}
+
+function drawGrid(){
+  const grid = document.getElementById('courtGrid');
+  grid.innerHTML = '';
+  for(let c=1;c<=5;c++){
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <h3>Court ${c}</h3>
+      <a class="cta" href="${courtHref(c, currentTheme)}">Open — ${currentTheme[0].toUpperCase()+currentTheme.slice(1)}</a>
+      <div class="sub"><span>Theme</span><span>${currentTheme}</span></div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function setTheme(slug){
+  currentTheme = slug;
+  // Toggle chip UI
+  document.querySelectorAll('.chip').forEach(ch=>{
+    const on = ch.getAttribute('data-theme')===slug;
+    ch.classList.toggle('active', on);
+    ch.setAttribute('aria-selected', on?'true':'false');
+  });
+  drawGrid();
+}
+
+document.getElementById('themeBar').addEventListener('click', (e)=>{
+  const el = e.target.closest('.chip');
+  if(!el) return;
+  const slug = el.getAttribute('data-theme');
+  if(slug) setTheme(slug);
+});
+
+document.getElementById('themeBar').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' || e.key===' '){
+    const el = e.target.closest('.chip');
+    if(!el) return;
+    const slug = el.getAttribute('data-theme');
+    if(slug){ e.preventDefault(); setTheme(slug); }
+  }
+});
+
+// Initial render
+drawGrid();
+</script>
+</body>
+</html>
